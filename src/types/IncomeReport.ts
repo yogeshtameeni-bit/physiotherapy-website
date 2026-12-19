@@ -1,4 +1,4 @@
 export interface IncomeReport {
-PaymentDate:Date;
-DayTotalIncome:number;
+  paymentDate: string;
+  dayTotalIncome: number;
 }

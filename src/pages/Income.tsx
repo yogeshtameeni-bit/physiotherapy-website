@@ -11,8 +11,13 @@ import type { Branch } from "../types/Branch";
 import type { IncomeReport } from "../types/IncomeReport";
 import api from "../services/api";
 
-type SortField = "amount" | "date" | "branchName";
+type SortField = "dayTotalIncome" | "paymentDate";
 type SortDirection = "asc" | "desc";
+
+const sortableColumns: Array<{ field: SortField; label: string }> = [
+  { field: "dayTotalIncome", label: "Amount" },
+  { field: "paymentDate", label: "Payment Date" }
+];
 
 export default function IncomePage() {
   const [loading, setLoading] = useState(true);
@@ -24,7 +29,7 @@ export default function IncomePage() {
   const [branchId, setBranchId] = useState<number | "0">("0");
   const [branches, setBranches] = useState<Branch[]>([]);
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
-  const [sortField, setSortField] = useState<SortField>("date");
+  const [sortField, setSortField] = useState<SortField>("paymentDate");
   
   useEffect(() => {
     if (branchId === "0" && branches[0] !== undefined) {
@@ -39,7 +44,7 @@ export default function IncomePage() {
 
   const sortedData = useMemo(() => incomeData
     .filter((expense) => {
-      const expenseDate = new Date(expense.PaymentDate);
+      const expenseDate = new Date(expense.paymentDate);
 
         return (month === "0" || expenseDate.getMonth() + 1 === Number(month))
         && (year === "0" || expenseDate.getFullYear() === Number(year));
@@ -47,13 +52,13 @@ export default function IncomePage() {
     .sort((a, b) => {
     const direction = sortDirection === "asc" ? 1 : -1;
 
-    const dateA = new Date(a.PaymentDate).getTime();
-    const dateB = new Date(b.PaymentDate).getTime();
+    const dateA = new Date(a.paymentDate).getTime();
+    const dateB = new Date(b.paymentDate).getTime();
     return (dateA - dateB) * direction;
     }), [incomeData, month, year, branchId, selectedBranchName, sortDirection, sortField]);
 
   const totalIncome = useMemo(
-    () => sortedData.reduce((total, expense) => total + expense.DayTotalIncome, 0),
+    () => sortedData.reduce((total, expense) => total + expense.dayTotalIncome, 0),
     [sortedData]
   );
 
@@ -74,14 +79,18 @@ export default function IncomePage() {
     }
   }
 
-  async function loadIncomeData() {
+  async function loadIncomeData(
+    selectedYear: string,
+    selectedMonth: string,
+    selectedBranchId: number | "0"
+  ) {
     try {
       const response = await api.get<IncomeReport[]>("/Reports/GetMonthlyIncomeReport", {
         params: {
-          year: Number(year),
-          month: Number(month),
-          branchId: branchId === "0" ? undefined : branchId,
-          paymentMode : "U"
+          year: Number(selectedYear),
+          month: Number(selectedMonth),
+          branchId: selectedBranchId === "0" ? undefined : selectedBranchId,
+          paymentMode: "U"
         }
       });
       console.log("Income data loaded:", response.data);
@@ -100,7 +109,7 @@ export default function IncomePage() {
 
   useEffect(() => {
     if (branchesLoaded && branchId !== "0") {
-      loadIncomeData();
+      loadIncomeData(year, month, branchId);
     }
   }, [branchesLoaded, year, month, branchId]);
 
@@ -230,6 +239,42 @@ export default function IncomePage() {
         </Paper>
       )}
 
+    {loading ? (
+      <CircularProgress aria-label="Loading patients" />
+    ):(
+      <TableContainer component={Paper} sx={{ width: "100%", overflowX: "auto", borderRadius: 2 }}>
+        <Table sx={{ minWidth: { xs: 320, sm: 680 } }} aria-label="Income Report">
+          <TableHead>
+            <TableRow>
+              {sortableColumns.map((column) => (
+                <TableCell
+                  key={column.field}
+                  sortDirection={sortField === column.field ? sortDirection : false}
+                  sx={{ fontWeight: 700, py: { xs: 1.25, sm: 1.5 } }}>
+                  {column.label}
+                </TableCell>
+              ))}
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {sortedData.map((ph, index) => (
+              <TableRow key={`${ph.paymentDate}-${index}`} hover>
+                <TableCell sx={{ fontWeight: 600, py: { xs: 1, sm: 1.25 } }}>{ph.dayTotalIncome}</TableCell>
+                <TableCell sx={{ py: { xs: 1, sm: 1.25 } }}>{String(new Date(ph.paymentDate).toLocaleDateString())}</TableCell>
+              </TableRow>
+            ))}
+
+            {sortedData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={6} align="center" sx={{ py: 6, color: "text.secondary" }}>
+                  {incomeData.length === 0 ? "No records have been added yet." : "No income data match the selected filters."}
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
+    )}
       
     </Box>
   );
