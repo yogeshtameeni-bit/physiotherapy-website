@@ -1,5 +1,4 @@
 export interface IncomeReport {
-date:Date;
-amount:number;
-branchName: string;
+PaymentDate:Date;
+DayTotalIncome:number;
 }

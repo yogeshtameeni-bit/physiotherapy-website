@@ -9,6 +9,7 @@ import{ Alert, Box, Button, MenuItem, Paper, Table, TableBody, TableCell, TableC
 } from "@mui/material";
 import type { Branch } from "../types/Branch";
 import type { IncomeReport } from "../types/IncomeReport";
+import api from "../services/api";
 
 type SortField = "amount" | "date" | "branchName";
 type SortDirection = "asc" | "desc";
@@ -16,7 +17,7 @@ type SortDirection = "asc" | "desc";
 export default function IncomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [expenses, setIncomeData] = useState<IncomeReport[]>([]);
+  const [incomeData, setIncomeData] = useState<IncomeReport[]>([]);
   const [month, setMonth] = useState("0");
   const [year, setYear] = useState("0");
   const [branchId, setBranchId] = useState<number | "0">("0");
@@ -24,42 +25,71 @@ export default function IncomePage() {
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
   const [sortField, setSortField] = useState<SortField>("date");
   
-  
+  useEffect(() => {
+    if (branchId === "0" && branches[0] !== undefined) {
+      setBranchId(branches[0].id);
+    }
+  }, [branchId, branches]);
 
   const selectedBranchName = useMemo(
     () => branchId === "0" ? undefined : branches.find((branch) => branch.id === branchId)?.friendlyName,
     [branchId, branches]
   );
 
-  const sortedData = useMemo(() => expenses
+  const sortedData = useMemo(() => incomeData
     .filter((expense) => {
-      const expenseDate = new Date(expense.date);
+      const expenseDate = new Date(expense.PaymentDate);
 
         return (month === "0" || expenseDate.getMonth() + 1 === Number(month))
-        && (year === "0" || expenseDate.getFullYear() === Number(year))
-        && (branchId === "0" || expense.branchName === selectedBranchName);
+        && (year === "0" || expenseDate.getFullYear() === Number(year));
     })
     .sort((a, b) => {
     const direction = sortDirection === "asc" ? 1 : -1;
 
-    if (sortField === "amount") {
-      return (a.amount - b.amount) * direction;
-    }
-
-    const dateA = new Date(a.date).getTime();
-    const dateB = new Date(b.date).getTime();
+    const dateA = new Date(a.PaymentDate).getTime();
+    const dateB = new Date(b.PaymentDate).getTime();
     return (dateA - dateB) * direction;
-    }), [expenses, month, year, branchId, selectedBranchName, sortDirection, sortField]);
+    }), [incomeData, month, year, branchId, selectedBranchName, sortDirection, sortField]);
 
   const totalIncome = useMemo(
-    () => sortedData.reduce((total, expense) => total + expense.amount, 0),
+    () => sortedData.reduce((total, expense) => total + expense.DayTotalIncome, 0),
     [sortedData]
   );
 
   const years = useMemo(() => {
-    const availableYears = new Set(expenses.map((expense) => new Date(expense.date).getFullYear()));
+    const availableYears = new Set(incomeData.map((expense) => new Date(expense.PaymentDate).getFullYear()));
     return [...availableYears].filter(Number.isFinite).sort((a, b) => b - a);
-  }, [expenses]);
+  }, [incomeData]);
+
+  async function loadBranches() {
+    try {
+      const response = await api.get<Branch[]>("/Branch");
+      setBranches(response.data);
+    } catch {
+      setError("Could not load branches. Please try again.");
+    }
+    finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadIncomeData() {
+    try {
+      const response = await api.get<IncomeReport[]>(`/Reports/GetMonthlyIncomeReport`);
+      setIncomeData(response.data || []);
+      console.log("Income data loaded:", response.data);
+    } catch (loadError) {
+      console.error("Error fetching income data:", loadError);
+      setError("Could not load income data. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    loadBranches();
+    loadIncomeData();
+  }, []);
 
   return (
     <Box>
