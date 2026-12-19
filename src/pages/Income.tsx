@@ -18,6 +18,7 @@ export default function IncomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [incomeData, setIncomeData] = useState<IncomeReport[]>([]);
+  const [branchesLoaded, setBranchesLoaded] = useState(false);
   const [month, setMonth] = useState(String(new Date().getMonth() + 1));
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [branchId, setBranchId] = useState<number | "0">("0");
@@ -60,19 +61,31 @@ export default function IncomePage() {
     try {
       const response = await api.get<Branch[]>("/Branch");
       setBranches(response.data);
+      if (response.data.length > 0) {
+        setBranchId(response.data[0].id);
+      }
+
     } catch {
       setError("Could not load branches. Please try again.");
     }
     finally {
+      setBranchesLoaded(true);
       setLoading(false);
     }
   }
 
   async function loadIncomeData() {
     try {
-      const response = await api.get<IncomeReport[]>(`/Reports/GetMonthlyIncomeReport`);
-      setIncomeData(response.data || []);
+      const response = await api.get<IncomeReport[]>("/Reports/GetMonthlyIncomeReport", {
+        params: {
+          year: Number(year),
+          month: Number(month),
+          branchId: branchId === "0" ? undefined : branchId,
+          paymentMode : "U"
+        }
+      });
       console.log("Income data loaded:", response.data);
+      setIncomeData(response.data || []);
     } catch (loadError) {
       console.error("Error fetching income data:", loadError);
       setError("Could not load income data. Please try again.");
@@ -83,8 +96,13 @@ export default function IncomePage() {
 
   useEffect(() => {
     loadBranches();
-    loadIncomeData();
   }, []);
+
+  useEffect(() => {
+    if (branchesLoaded && branchId !== "0") {
+      loadIncomeData();
+    }
+  }, [branchesLoaded, year, month, branchId]);
 
   return (
     <Box>
