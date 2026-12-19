@@ -1,11 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import AccountBalanceRoundedIcon from "@mui/icons-material/AccountBalanceRounded";
-import AddRoundedIcon from "@mui/icons-material/AddRounded";
-import AssessmentRoundedIcon from "@mui/icons-material/AssessmentRounded";
-import CalendarMonthRoundedIcon from "@mui/icons-material/CalendarMonthRounded";
-import { Grid } from "@mui/material";
-import{ Alert, Box, Button, MenuItem, Paper, Table, TableBody, TableCell, TableContainer,
-  TableRow, TableHead, TableSortLabel, TextField, Typography, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle
+import{ Alert, Box, MenuItem, Paper, Table, TableBody, TableCell, TableContainer,
+  TableRow, TableHead, TextField, Typography, CircularProgress
 } from "@mui/material";
 import type { Branch } from "../types/Branch";
 import type { IncomeReport } from "../types/IncomeReport";
@@ -28,8 +23,8 @@ export default function IncomePage() {
   const [year, setYear] = useState(String(new Date().getFullYear()));
   const [branchId, setBranchId] = useState<number | "0">("0");
   const [branches, setBranches] = useState<Branch[]>([]);
-  const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
-  const [sortField, setSortField] = useState<SortField>("paymentDate");
+  const [sortDirection] = useState<SortDirection>("desc");
+  const [sortField] = useState<SortField>("paymentDate");
   
   useEffect(() => {
     if (branchId === "0" && branches[0] !== undefined) {
@@ -180,7 +175,7 @@ export default function IncomePage() {
 
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      {!loading && (
+      {branchesLoaded && (
         <Paper sx={{ p: { xs: 2, sm: 2.5 }, mb: 2.5, borderRadius: 2, overflow: "hidden" }}>
           <Box
             sx={{
@@ -197,7 +192,11 @@ export default function IncomePage() {
 
             <TextField
               select label="Month" value={month}
-              onChange={(event) => setMonth(event.target.value)}
+              onChange={(event) => {
+                setMonth(event.target.value);
+                setLoading(true);
+                setError("");
+              }}
               fullWidth size="small">
               <MenuItem value="0">All</MenuItem>
               <MenuItem value="1">January</MenuItem>
@@ -217,7 +216,11 @@ export default function IncomePage() {
               select
               label="Year"
               value={year}
-              onChange={(event) => setYear(event.target.value)}
+              onChange={(event) => {
+                setYear(event.target.value);
+                setLoading(true);
+                setError("");
+              }}
               fullWidth size="small">
               <MenuItem value="2026">2026</MenuItem>
               {/* <MenuItem value="2027">2027</MenuItem> */}
@@ -226,7 +229,11 @@ export default function IncomePage() {
               select
               label="Branch"
               value={branchId}
-              onChange={(event) => setBranchId(Number(event.target.value))}
+              onChange={(event) => {
+                setBranchId(Number(event.target.value));
+                setLoading(true);
+                setError("");
+              }}
               size="small"
               fullWidth>
               {branches.map((branch) => (
@@ -240,7 +247,13 @@ export default function IncomePage() {
       )}
 
     {loading ? (
-      <CircularProgress aria-label="Loading patients" />
+      <Box
+        role="status"
+        aria-live="polite"
+        sx={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 1.5, py: 4 }}>
+        <CircularProgress size={24} aria-label="Refreshing income report" />
+        <Typography>Refreshing income report...</Typography>
+      </Box>
     ):(
       <TableContainer component={Paper} sx={{ width: "100%", overflowX: "auto", borderRadius: 2 }}>
         <Table sx={{ minWidth: { xs: 320, sm: 680 } }} aria-label="Income Report">
