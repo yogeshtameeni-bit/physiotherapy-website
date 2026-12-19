@@ -18,8 +18,8 @@ export default function IncomePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [incomeData, setIncomeData] = useState<IncomeReport[]>([]);
-  const [month, setMonth] = useState("0");
-  const [year, setYear] = useState("0");
+  const [month, setMonth] = useState(String(new Date().getMonth() + 1));
+  const [year, setYear] = useState(String(new Date().getFullYear()));
   const [branchId, setBranchId] = useState<number | "0">("0");
   const [branches, setBranches] = useState<Branch[]>([]);
   const [sortDirection, setSortDirection] = useState<SortDirection>("desc");
@@ -55,11 +55,6 @@ export default function IncomePage() {
     () => sortedData.reduce((total, expense) => total + expense.DayTotalIncome, 0),
     [sortedData]
   );
-
-  const years = useMemo(() => {
-    const availableYears = new Set(incomeData.map((expense) => new Date(expense.PaymentDate).getFullYear()));
-    return [...availableYears].filter(Number.isFinite).sort((a, b) => b - a);
-  }, [incomeData]);
 
   async function loadBranches() {
     try {
@@ -196,11 +191,9 @@ export default function IncomePage() {
               label="Year"
               value={year}
               onChange={(event) => setYear(event.target.value)}
-              size="small"
-              fullWidth>
-              {years.map((availableYear) => (
-                <MenuItem key={availableYear} value={String(availableYear)}>{availableYear}</MenuItem>
-              ))}
+              fullWidth size="small">
+              <MenuItem value="2026">2026</MenuItem>
+              {/* <MenuItem value="2027">2027</MenuItem> */}
             </TextField>
             <TextField
               select
